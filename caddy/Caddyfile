@@ -40,6 +40,13 @@ blog.axkirillov.com {
         file_server
     }
 
+    # Rally Club — no-login tennis scheduler. Node service on loopback, built
+    # with Vite's /rally/ base path; handle_path strips the prefix.
+    redir /rally /rally/ permanent
+    handle_path /rally/* {
+        reverse_proxy 127.0.0.1:3002
+    }
+
     reverse_proxy 127.0.0.1:2368
 }
 

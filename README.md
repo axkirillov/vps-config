@@ -47,5 +47,11 @@ All heavy assets (photos, files, documents) are offloaded to a remote Hetzner St
 * **Storage:** Maps to `/mnt/storagebox/nextcloud-data`
 * **Optimization:** Uses the `linuxserver/nextcloud` image, specifically configured with `PUID=1000` and `PGID=1000`. This solves the "two-tenant" storage problem, allowing Nextcloud to securely write to the same mounted Storage Box as Immich without throwing permissions errors.
 
+### Rally Club
+* **URL:** `https://blog.axkirillov.com/rally/` (path route on the existing blog host)
+* **Source:** [axkirillov/rally-club](https://github.com/axkirillov/rally-club)
+* **Runtime:** `rally-club.service`, Node on `127.0.0.1:3002`, data in `/var/lib/rally-club`
+* **Build:** `npm run build:rally` (Vite base path `/rally/`), Caddy strips the prefix
+
 ### Host Tuning
 * **Swap:** a 4 GB `/swapfile` (created and sized by `deploy.sh`, mounted via `/etc/fstab`) with `vm.swappiness=10` (`system-configs/sysctl-swap.conf`). This lets the 4 GB host absorb memory spikes instead of the OOM killer taking out Immich or Nextcloud.
