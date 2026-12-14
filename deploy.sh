@@ -93,6 +93,10 @@ echo "=== Deploying Supabase ==="
 docker compose -f supabase-app/docker-compose.yml up -d
 
 echo ""
+echo "=== Deploying Vaultwarden ==="
+docker compose -f vaultwarden-app/docker-compose.yml up -d
+
+echo ""
 echo "=== Swapfile size ==="
 # A live swapfile is immutable: rename returns EPERM, fallocate returns ETXTBSY,
 # and swapon on the same path returns EBUSY. The only way to resize is to swap it

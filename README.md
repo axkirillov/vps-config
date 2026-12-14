@@ -47,6 +47,14 @@ All heavy assets (photos, files, documents) are offloaded to a remote Hetzner St
 * **Storage:** Maps to `/mnt/storagebox/nextcloud-data`
 * **Optimization:** Uses the `linuxserver/nextcloud` image, specifically configured with `PUID=1000` and `PGID=1000`. This solves the "two-tenant" storage problem, allowing Nextcloud to securely write to the same mounted Storage Box as Immich without throwing permissions errors.
 
+### Vaultwarden (`/vaultwarden-app`)
+* **Domain:** `https://vault.axkirillov.com`
+* **Role:** Self-hosted Bitwarden-compatible password manager (open-source server)
+* **Port:** `127.0.0.1:8222` → container `80` (proxied by Caddy)
+* **Data:** `vaultwarden-app/data` (SQLite DB, attachments, RSA keys)
+* **Secrets:** `ADMIN_TOKEN` lives in the untracked `.env` (`/admin` login token)
+* **Signups:** `SIGNUPS_ALLOWED` in `.env`; set to `false` after the first account is created
+
 ### Rally Club
 * **URL:** `https://blog.axkirillov.com/rally/` (path route on the existing blog host)
 * **Source:** [axkirillov/rally-club](https://github.com/axkirillov/rally-club)

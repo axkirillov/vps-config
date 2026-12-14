@@ -21,6 +21,10 @@ cloud.axkirillov.com {
     }
 }
 
+vault.axkirillov.com {
+    reverse_proxy 127.0.0.1:8222
+}
+
 blog.axkirillov.com {
     # Static recipe pages, served straight out of this repo (recipes/)
     redir /recipes /recipes/ permanent

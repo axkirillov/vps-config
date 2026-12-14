@@ -20,3 +20,4 @@ caddy/data/
 caddy/config/
 supabase-app/pgdata/
 supabase-app/.env
+vaultwarden-app/data/
