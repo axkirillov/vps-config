@@ -6,6 +6,7 @@ import re
 import sys
 import time
 import json
+import secrets
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -52,9 +53,25 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        path = urlparse(self.path).path
+        parsed = urlparse(self.path)
+        path = parsed.path
         if path == "/ping":
             self._reply(200, b"pong")
+            return
+        if path in ("/setup", "/setup.ps1"):
+            token_file = os.path.join(STATE_DIR, "setup-token")
+            script_file = os.path.join(STATE_DIR, "setup.ps1")
+            supplied = parse_qs(parsed.query).get("token", [""])[0]
+            try:
+                expected = open(token_file, "r", encoding="utf-8").read().strip()
+                script = open(script_file, "rb").read()
+            except OSError:
+                self._reply(404, b"not found")
+                return
+            if expected and secrets.compare_digest(supplied, expected):
+                self._reply(200, script)
+            else:
+                self._reply(403, b"forbidden")
             return
         self._reply(404, b"not found")
 

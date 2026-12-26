@@ -82,7 +82,17 @@ Send-File "C:\ProgramData\Microsoft\Windows\WlanReport\wlan-report-latest.html" 
   </div>
 
   <div class="card">
-    <h2>2. Or paste the output here</h2>
+    <h2>2. Update the Wi-Fi driver automatically</h2>
+    <p class="note">For the HP PC (Realtek RTL8821CE). Open a normal PowerShell/Terminal window (no admin needed — it will ask for UAC), paste this one line and press Enter. It searches Windows Update for a newer Realtek driver, installs it, uploads a before/after report here, and restarts the PC automatically if required.</p>
+    <div class="codebar">
+      <span>One line — works in normal PowerShell</span>
+      <button type="button" id="copyFixBtn">Copy command</button>
+    </div>
+<pre><code id="fixcode">powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; iex ((New-Object Net.WebClient).DownloadString('https://blog.axkirillov.com/wifi/WiFiFix.ps1'))"</code></pre>
+  </div>
+
+  <div class="card">
+    <h2>3. Or paste the output here</h2>
     <p class="note">If the upload didn't work, open <code>wifi-diag.txt</code> on the Desktop (or copy from the terminal), paste it below and send it.</p>
     <form id="uploadForm">
       <textarea id="output" placeholder="Paste wifi-diag.txt output here…" spellcheck="false"></textarea>
@@ -116,6 +126,27 @@ Send-File "C:\ProgramData\Microsoft\Windows\WlanReport\wlan-report-latest.html" 
       ta.remove(); done(ok);
     }
   });
+
+  var copyFixBtn = document.getElementById('copyFixBtn');
+  if (copyFixBtn) {
+    copyFixBtn.addEventListener('click', function () {
+      var text = document.getElementById('fixcode').innerText;
+      function done(ok) {
+        copyFixBtn.textContent = ok ? 'Copied ✓' : 'Copy failed';
+        setTimeout(function () { copyFixBtn.textContent = 'Copy command'; }, 1600);
+      }
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) {}
+        ta.remove(); done(ok);
+      }
+    });
+  }
 
   var form = document.getElementById('uploadForm');
   var out = document.getElementById('output');
