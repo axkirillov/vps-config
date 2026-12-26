@@ -68,6 +68,14 @@ else
 fi
 
 echo ""
+echo "=== Deploying WiFi diagnostics receiver ==="
+install -m 0644 wifi-diag/wifi-diag.service /etc/systemd/system/wifi-diag.service
+systemctl daemon-reload
+systemctl enable wifi-diag.service >/dev/null 2>&1 || true
+systemctl restart wifi-diag.service
+systemctl is-active --quiet wifi-diag.service && echo "  wifi-diag: active" || echo "  → wifi-diag failed to start"
+
+echo ""
 echo "=== Deploying Caddy ==="
 docker compose -f caddy/docker-compose.yml up -d
 # Re-read the config: git replaces the Caddyfile by rename, which breaks Caddy's

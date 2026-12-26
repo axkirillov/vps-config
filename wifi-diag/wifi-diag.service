@@ -1,0 +1,15 @@
+[Unit]
+Description=WiFi diagnostics submission receiver
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /root/vps-config/wifi-diag/server.py
+Restart=always
+RestartSec=2
+StateDirectory=wifi-diag
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

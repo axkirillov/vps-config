@@ -14,3 +14,4 @@ services:
       - /root/spending:/www:ro
       - ../recipes:/srv/recipes:ro
       - ../trockner:/srv/trockner:ro
+      - ../wifi-diag/www:/srv/wifi:ro

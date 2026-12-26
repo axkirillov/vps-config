@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WiFi diagnostics — script + upload</title>
+<style>
+  :root{
+    --bg:#f7f7f5; --card:#fff; --ink:#1a1a1a; --muted:#6b6b6b; --line:#e2e0da;
+    --accent:#0f4c81; --good:#1d7a46; --bad:#a52a2a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  .wrap{max-width:920px;margin:0 auto;padding:36px 20px 80px}
+  h1{font-size:28px;line-height:1.2;margin:0 0 8px}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 24px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px 20px;margin:18px 0}
+  h2{font-size:18px;margin:0 0 10px}
+  p{margin:8px 0}
+  ol{margin:8px 0 0;padding-left:22px}
+  li{margin:5px 0}
+  .codebar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+  .codebar span{font-size:13px;color:var(--muted)}
+  button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#f0efea;color:var(--ink);
+         padding:7px 12px;border-radius:6px}
+  button:hover{background:#e6e5df}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:hover{filter:brightness(1.08)}
+  button:disabled{opacity:.55;cursor:default}
+  pre{margin:0;background:#1e2228;color:#e6e6e6;border-radius:6px;padding:14px 16px;
+      overflow:auto;max-height:420px;font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+      white-space:pre;tab-size:2}
+  textarea{width:100%;min-height:200px;resize:vertical;padding:10px 12px;border:1px solid var(--line);
+           border-radius:6px;font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+           background:#fcfcfa;color:var(--ink)}
+  .status{margin-top:10px;font-size:14px;min-height:20px}
+  .status.ok{color:var(--good)}
+  .status.err{color:var(--bad)}
+  .note{font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>WiFi diagnostics</h1>
+  <p class="sub">Collect Wi-Fi adapter + disconnect logs from a Windows PC and upload them here.</p>
+
+  <div class="card">
+    <h2>1. Run this in PowerShell as Administrator</h2>
+    <p class="note">Right-click <b>Start</b> → <b>Terminal (Admin)</b>, then paste this whole block and press Enter.</p>
+    <div class="codebar">
+      <span>PowerShell</span>
+      <button type="button" id="copyBtn">Copy script</button>
+    </div>
+<pre><code id="code">[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+$diag = "$env:USERPROFILE\Desktop\wifi-diag.txt"
+$lines = @()
+$lines += "=== date ==="; $lines += (Get-Date)
+$lines += "=== machine/user ==="; $lines += "$env:COMPUTERNAME / $env:USERNAME"
+$lines += "=== NetAdapter ==="
+$lines += (Get-NetAdapter | Where-Object {$_.MediaType -eq 'Native 802.11'} | Format-List * | Out-String -Width 300)
+$lines += "=== WLAN interfaces ==="; $lines += (netsh wlan show interfaces | Out-String -Width 300)
+$lines += "=== WLAN drivers ==="; $lines += (netsh wlan show drivers | Out-String -Width 300)
+$lines += "=== WLAN-AutoConfig events ==="
+$lines += (Get-WinEvent -LogName 'Microsoft-Windows-WLAN-AutoConfig/Operational' -MaxEvents 80 -ErrorAction SilentlyContinue | Format-List TimeCreated,Id,Message | Out-String -Width 300)
+$lines += "=== wifi power settings ==="; $lines += (powercfg /query SCHEME_CURRENT SUB_WIFI | Out-String -Width 300)
+$lines | Set-Content -Path $diag -Encoding utf8
+netsh wlan show wlanreport | Out-Null
+
+$uploadBase = "https://blog.axkirillov.com/wifi-api/submit"
+function Send-File($path, $name) {
+  if (!(Test-Path $path)) { Write-Host "MISSING: $path"; return }
+  for ($i=1; $i -le 20; $i++) {
+    try {
+      $r = Invoke-WebRequest -Uri "${uploadBase}?name=$name" -Method Post -InFile $path -ContentType 'text/plain' -TimeoutSec 30 -UseBasicParsing
+      Write-Host "SENT $name : $($r.StatusCode) $($r.Content)"; return
+    } catch { Write-Host "retry $i for $name : $($_.Exception.Message)"; Start-Sleep -Seconds 3 }
+  }
+}
+Send-File $diag "wifi-diag.txt"
+Send-File "C:\ProgramData\Microsoft\Windows\WlanReport\wlan-report-latest.html" "wlan-report.html"</code></pre>
+  </div>
+
+  <div class="card">
+    <h2>2. Or paste the output here</h2>
+    <p class="note">If the upload didn't work, open <code>wifi-diag.txt</code> on the Desktop (or copy from the terminal), paste it below and send it.</p>
+    <form id="uploadForm">
+      <textarea id="output" placeholder="Paste wifi-diag.txt output here…" spellcheck="false"></textarea>
+      <div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <button type="submit" class="primary" id="sendBtn">Send output</button>
+        <span class="note">Saved privately on the server for diagnosis.</span>
+      </div>
+      <div id="status" class="status" role="status" aria-live="polite"></div>
+    </form>
+  </div>
+</div>
+
+<script>
+(function () {
+  var code = document.getElementById('code');
+  var copyBtn = document.getElementById('copyBtn');
+  copyBtn.addEventListener('click', function () {
+    var text = code.innerText;
+    function done(ok) {
+      copyBtn.textContent = ok ? 'Copied ✓' : 'Copy failed';
+      setTimeout(function () { copyBtn.textContent = 'Copy script'; }, 1600);
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      ta.remove(); done(ok);
+    }
+  });
+
+  var form = document.getElementById('uploadForm');
+  var out = document.getElementById('output');
+  var statusEl = document.getElementById('status');
+  var sendBtn = document.getElementById('sendBtn');
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var text = out.value;
+    if (!text.trim()) {
+      statusEl.className = 'status err';
+      statusEl.textContent = 'Nothing to send — paste the output first.';
+      return;
+    }
+    statusEl.className = 'status';
+    statusEl.textContent = 'Sending…';
+    sendBtn.disabled = true;
+    fetch('/wifi-api/submit?name=wifi-diag-form.txt', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: text
+    }).then(function (r) {
+      return r.text().then(function (t) { return { ok: r.ok, text: t }; });
+    }).then(function (res) {
+      if (!res.ok) throw new Error(res.text || 'Upload failed');
+      statusEl.className = 'status ok';
+      statusEl.textContent = 'Saved ✓ ' + res.text;
+    }).catch(function (err) {
+      statusEl.className = 'status err';
+      statusEl.textContent = 'Upload failed: ' + err.message;
+    }).finally(function () {
+      sendBtn.disabled = false;
+    });
+  });
+})();
+</script>
+</body>
+</html>

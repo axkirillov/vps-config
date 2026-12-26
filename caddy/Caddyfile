@@ -51,6 +51,17 @@ blog.axkirillov.com {
         reverse_proxy 127.0.0.1:3002
     }
 
+    # WiFi diagnostics helper page + upload receiver (wifi-diag/).
+    redir /wifi /wifi/ permanent
+    handle_path /wifi/* {
+        root * /srv/wifi
+        encode gzip
+        file_server
+    }
+    handle_path /wifi-api/* {
+        reverse_proxy 127.0.0.1:3003
+    }
+
     reverse_proxy 127.0.0.1:2368
 }
 
