@@ -46,16 +46,6 @@
   <p class="sub">Collect Wi-Fi adapter + disconnect logs from a Windows PC and upload them here.</p>
 
   <div class="card">
-    <h2>Remote diagnostic access — one-time setup</h2>
-    <p class="note">Run this on the HP PC while logged in. It self-elevates (click <b>Yes</b> on UAC), installs OpenSSH Server + WireGuard, creates the key-only <code>diag</code> account, and uploads a setup report. One-time token; will be disabled after setup.</p>
-    <div class="codebar">
-      <span>Normal PowerShell / Terminal — one line</span>
-      <button type="button" id="copyRemoteBtn">Copy setup command</button>
-    </div>
-<pre><code id="remotecode">powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; iex ((New-Object Net.WebClient).DownloadString('https://blog.axkirillov.com/wifi-api/setup?token=a1a5310b2f5970b09eedfe97726be274'))"</code></pre>
-  </div>
-
-  <div class="card">
     <h2>1. Run this in PowerShell as Administrator</h2>
     <p class="note">Right-click <b>Start</b> → <b>Terminal (Admin)</b>, then paste this whole block and press Enter.</p>
     <div class="codebar">
@@ -136,27 +126,6 @@ Send-File "C:\ProgramData\Microsoft\Windows\WlanReport\wlan-report-latest.html" 
       ta.remove(); done(ok);
     }
   });
-
-  var copyRemoteBtn = document.getElementById('copyRemoteBtn');
-  if (copyRemoteBtn) {
-    copyRemoteBtn.addEventListener('click', function () {
-      var text = document.getElementById('remotecode').innerText;
-      function done(ok) {
-        copyRemoteBtn.textContent = ok ? 'Copied ✓' : 'Copy failed';
-        setTimeout(function () { copyRemoteBtn.textContent = 'Copy setup command'; }, 1600);
-      }
-      if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
-      } else {
-        var ta = document.createElement('textarea');
-        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-        document.body.appendChild(ta); ta.select();
-        var ok = false;
-        try { ok = document.execCommand('copy'); } catch (e) {}
-        ta.remove(); done(ok);
-      }
-    });
-  }
 
   var copyFixBtn = document.getElementById('copyFixBtn');
   if (copyFixBtn) {
