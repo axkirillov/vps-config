@@ -63,3 +63,4 @@ All heavy assets (photos, files, documents) are offloaded to a remote Hetzner St
 
 ### Host Tuning
 * **Swap:** a 4 GB `/swapfile` (created and sized by `deploy.sh`, mounted via `/etc/fstab`) with `vm.swappiness=10` (`system-configs/sysctl-swap.conf`). This lets the 4 GB host absorb memory spikes instead of the OOM killer taking out Immich or Nextcloud.
+* **Disk hygiene:** Docker logs are capped at 10 MB × 3 files via `system-configs/docker-daemon.json`, and `deploy.sh` prunes dangling images/build cache and vacuums the journal on each run. The root volume is only 38 GiB; a full disk previously crashed Ghost with ENOSPC and blocked its container restart.

@@ -68,6 +68,25 @@ else
 fi
 
 echo ""
+echo "=== Disk hygiene ==="
+# The root volume is only 38 GiB. Unrotated container logs and superseded
+# images have filled it before; at 100% Ghost crashed with ENOSPC and then
+# could not restart because its overlay mount also failed with ENOSPC.
+# Log rotation lives in system-configs/docker-daemon.json; reclaim leftover
+# dangling images, build cache and oversized journals on every deploy.
+docker image prune -f >/dev/null 2>&1 || true
+docker builder prune -f >/dev/null 2>&1 || true
+journalctl --vacuum-size=200M >/dev/null 2>&1 || true
+
+# Refuse to deploy into a full disk rather than crash-looping the stack.
+avail_mb=$(df -Pm / | awk 'NR==2 {print $4}')
+if [ "$avail_mb" -lt 512 ]; then
+    echo "  → ERROR: only ${avail_mb}M free on /; free space before deploying"
+    exit 1
+fi
+echo "  root filesystem: ${avail_mb}M available"
+
+echo ""
 echo "=== Deploying WiFi diagnostics receiver ==="
 install -m 0644 wifi-diag/wifi-diag.service /etc/systemd/system/wifi-diag.service
 systemctl daemon-reload

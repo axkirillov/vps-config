@@ -1,4 +1,9 @@
 {
   "ipv6": true,
-  "fixed-cidr-v6": "fd00:1::/64"
+  "fixed-cidr-v6": "fd00:1::/64",
+  "log-driver": "json-file",
+  "log-opts": {
+    "max-size": "10m",
+    "max-file": "3"
+  }
 }
