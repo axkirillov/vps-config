@@ -51,6 +51,14 @@ blog.axkirillov.com {
         reverse_proxy 127.0.0.1:3002
     }
 
+    # Hamster Basket APK mirror: fast path for the Android updater (GitHub
+    # release assets are slow/flaky on some mobile networks).
+    redir /hamster /hamster/ permanent
+    handle_path /hamster/* {
+        root * /srv/hamster
+        file_server
+    }
+
     # WiFi diagnostics helper page + upload receiver (wifi-diag/).
     redir /wifi /wifi/ permanent
     handle_path /wifi/* {
